@@ -1,0 +1,6 @@
+{
+  "name": "QCY Buds QT43",
+  "description": "Material 3 Expressive companion app for QCY Buds QT43 wireless earbuds with spring physics, haptics, 10-band EQ studio, touch remapping, and dynamic color theming.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
