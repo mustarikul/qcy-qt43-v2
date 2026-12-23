@@ -88,6 +88,9 @@ export interface CompanionState {
   pairedDevices: PairedDevice[];
   colorSeed: ColorSeed;
   themeMode: ThemeMode;
+  albumThemeSync: boolean;
+  mediaPlaying: boolean;
+  activeTrackIndex: number;
   motionScheme: MotionScheme;
   hapticIntensity: HapticIntensity;
   soundCueChimes: boolean;

@@ -1,19 +1,52 @@
 import type { ColorSeed, CompanionState, EqPreset, GestureType, TouchActionId } from '../types';
 
-export const ASSET_HERO_OPEN = '/assets/aistudio/images__1__8747ae52.jpg';
-export const ASSET_HERO_SET = '/assets/aistudio/images_bc1ab066.jpg';
-export const ASSET_HERO_OUT = '/assets/aistudio/images__2__513abee3.jpg';
-
-// Backwards-compatible aliases
+export const ASSET_HERO_OPEN = '/assets/qt43/qt43_hero_open.png';
+export const ASSET_HERO_OPEN_OUTLINE = '/assets/qt43/qt43_hero_open_outline.png';
+export const ASSET_BUD_LEFT = '/assets/qt43/qt43_bud_left.png';
+export const ASSET_BUD_LEFT_OUTLINE = '/assets/qt43/qt43_bud_left_outline.png';
+export const ASSET_BUD_RIGHT = '/assets/qt43/qt43_bud_right.png';
+export const ASSET_BUD_RIGHT_OUTLINE = '/assets/qt43/qt43_bud_right_outline.png';
 export const ASSET_HERO = ASSET_HERO_OPEN;
-export const ASSET_BUD_LEFT = ASSET_HERO_SET;
-export const ASSET_BUD_RIGHT = ASSET_HERO_SET;
-export const ASSET_CASE_CLOSED = ASSET_HERO_SET;
 
-// Normalized 0..100 SVG viewBoxes for cropping individual parts out of ASSET_HERO_SET
-export const CROP_LEFT_BUD = '24 10 29 31';
-export const CROP_RIGHT_BUD = '47 14 27 30';
-export const CROP_CASE_CLOSED = '25 41 50 48';
+export interface MediaTrack {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  cover: string;
+  durationSec: number;
+  seed: ColorSeed;
+}
+
+export const NOW_PLAYING_TRACKS: MediaTrack[] = [
+  {
+    id: 't1',
+    title: 'Midnight Silk',
+    artist: 'Kira & Sol',
+    album: 'Ultraviolet Tape',
+    cover: '/src/assets/images/album_cover_iris_1798015972191.jpg',
+    durationSec: 214,
+    seed: 'iris',
+  },
+  {
+    id: 't2',
+    title: 'Desert Arches',
+    artist: 'Mateo Rivera',
+    album: 'Warm Horizons',
+    cover: '/src/assets/images/album_cover_ember_1798015972700.jpg',
+    durationSec: 198,
+    seed: 'terracotta',
+  },
+  {
+    id: 't3',
+    title: 'Moss & Rain',
+    artist: 'Hana Sato',
+    album: 'Quiet Canopy',
+    cover: '/src/assets/images/album_cover_sage_1798015973285.jpg',
+    durationSec: 246,
+    seed: 'sage',
+  },
+];
 
 export const COLOR_SEED_OPTIONS: Array<{
   id: ColorSeed;
@@ -30,61 +63,43 @@ export const COLOR_SEED_OPTIONS: Array<{
 
 export const EQ_BAND_LABELS = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
 
-/** Authentic 9 preset EQ modes for QCY Buds QT43 + Default reference */
+/** Real 6 EQ modes with clean human-readable descriptions */
 export const BUILTIN_EQ_PRESETS: EqPreset[] = [
   {
     id: 'default',
     name: 'Default',
-    subtitle: 'Balanced 10mm tuning',
+    subtitle: 'Flat studio balance',
     bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   },
   {
     id: 'pop',
     name: 'Pop',
-    subtitle: 'Lifted lows & crisp shimmer',
+    subtitle: 'Bright & punchy',
     bands: [2, 3, 2, 0, -1, 0, 2, 3, 2, 1],
   },
   {
     id: 'heavy_bass',
     name: 'Heavy Bass',
-    subtitle: 'Deep sub-punch focus',
-    bands: [7, 6, 5, 3, 0, -1, 0, 1, 1, 0],
+    subtitle: 'Deep sub-bass punch',
+    bands: [2, -11, 0, -3, 2, 5, 7, -11, -8, 0],
   },
   {
     id: 'rock',
     name: 'Rock',
-    subtitle: 'Punchy drums & guitars',
-    bands: [4, 3, 2, -1, -2, 0, 2, 4, 4, 3],
-  },
-  {
-    id: 'vocal',
-    name: 'Vocal',
-    subtitle: 'Forward mids for voices',
-    bands: [-2, -2, -1, 2, 4, 5, 4, 2, 0, -1],
-  },
-  {
-    id: 'classic',
-    name: 'Classical',
-    subtitle: 'Airy hall separation',
-    bands: [3, 2, 1, 0, -1, 0, 1, 3, 4, 4],
+    subtitle: 'Crisp guitars & drums',
+    bands: [4, 2, 1, -2, -2, 0, 2, 4, 4, 3],
   },
   {
     id: 'soft',
     name: 'Soft',
-    subtitle: 'Gentle warm roll-off',
-    bands: [2, 2, 1, 1, 0, -1, -2, -2, -3, -4],
+    subtitle: 'Warm & relaxed',
+    bands: [2, 2, 1, 0, -1, -2, -2, -2, -3, -3],
   },
   {
-    id: 'electronic',
-    name: 'Electronic',
-    subtitle: 'Tight kick & synth sparkle',
-    bands: [6, 5, 2, -1, -2, 1, 2, 4, 5, 4],
-  },
-  {
-    id: 'podcast',
-    name: 'Podcast',
-    subtitle: 'Clear speech, low rumble',
-    bands: [-5, -4, -2, 1, 4, 5, 4, 2, -1, -3],
+    id: 'classic',
+    name: 'Classic',
+    subtitle: 'Wide acoustic stage',
+    bands: [3, 2, 1, 0, -1, 0, 1, 3, 4, 4],
   },
 ];
 
@@ -163,7 +178,10 @@ export const DEFAULT_STATE: CompanionState = {
     { id: 'dev-tablet', name: 'Tab S10 Ultra', platform: 'Android 16', connected: false, lastSeen: 'Yesterday' },
   ],
   colorSeed: 'iris',
-  themeMode: 'light',
+  themeMode: 'dark',
+  albumThemeSync: true,
+  mediaPlaying: true,
+  activeTrackIndex: 0,
   motionScheme: 'expressive',
   hapticIntensity: 'expressive',
   soundCueChimes: true,

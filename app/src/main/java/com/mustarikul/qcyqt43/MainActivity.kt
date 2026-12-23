@@ -1,7 +1,12 @@
 package com.mustarikul.qcyqt43
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,23 +14,24 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,30 +39,47 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothDisabled
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -65,68 +88,208 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.mustarikul.qcyqt43.ble.Qt43BleClient
+import com.mustarikul.qcyqt43.media.NowPlayingInfo
+import com.mustarikul.qcyqt43.media.Qt43MediaHub
 import com.mustarikul.qcyqt43.protocol.EqPreset
 import com.mustarikul.qcyqt43.protocol.GestureAction
 import com.mustarikul.qcyqt43.protocol.GestureType
 import com.mustarikul.qcyqt43.protocol.Qt43Protocol
 import com.mustarikul.qcyqt43.protocol.Qt43State
+import com.mustarikul.qcyqt43.ui.CutoutSticker
+import com.mustarikul.qcyqt43.ui.DefaultExpressiveSeedArgb
 import com.mustarikul.qcyqt43.ui.ExpressiveEqCurve
 import com.mustarikul.qcyqt43.ui.ExpressiveModeTile
+import com.mustarikul.qcyqt43.ui.ExpressiveMotion
 import com.mustarikul.qcyqt43.ui.Qt43Haptic
 import com.mustarikul.qcyqt43.ui.ScallopedBackdrop
+import com.mustarikul.qcyqt43.ui.ThemePreference
+import com.mustarikul.qcyqt43.ui.ThemePreferences
 import com.mustarikul.qcyqt43.ui.WavyBatteryIndicator
+import com.mustarikul.qcyqt43.ui.WavyMediaProgressBar
+import com.mustarikul.qcyqt43.ui.buildExpressiveColorScheme
+import com.mustarikul.qcyqt43.ui.rememberAnimatedColorScheme
 import com.mustarikul.qcyqt43.ui.rememberQt43Haptics
+import kotlinx.coroutines.delay
+import kotlin.math.abs
 import kotlin.math.roundToInt
+
+private enum class AppDestination(val label: String, val icon: ImageVector) {
+    HOME("Home", Icons.Rounded.Home),
+    SOUND("Sound", Icons.Rounded.GraphicEq),
+    CONTROLS("Controls", Icons.Rounded.TouchApp),
+    DEVICE("Device", Icons.Rounded.Tune)
+}
+
+private fun presetSubtitle(preset: EqPreset): String = when (preset) {
+    EqPreset.DEFAULT -> "Natural studio balance"
+    EqPreset.POP -> "Lifted vocals & shimmer"
+    EqPreset.HEAVY_BASS -> "Deep sub-bass punch"
+    EqPreset.ROCK -> "Crisp guitars & drums"
+    EqPreset.SOFT -> "Warm & relaxed highs"
+    EqPreset.CLASSIC -> "Wide acoustic stage"
+}
+
+private fun presetPreviewCurve(preset: EqPreset): List<Int> = when (preset) {
+    EqPreset.DEFAULT -> listOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    EqPreset.POP -> listOf(2, 3, 1, 0, 1, 2, 3, 3, 2, 1)
+    EqPreset.HEAVY_BASS -> listOf(2, -11, 0, -3, 2, 5, 7, -11, -8, 0)
+    EqPreset.ROCK -> listOf(4, 3, 1, -1, -1, 1, 3, 4, 4, 3)
+    EqPreset.SOFT -> listOf(1, 2, 2, 1, 0, -1, -1, -2, -2, -2)
+    EqPreset.CLASSIC -> listOf(2, 2, 1, 0, 0, 1, 2, 3, 3, 2)
+}
+
+private fun formatDurationMs(ms: Long): String {
+    val totalSec = (ms / 1000L).coerceAtLeast(0L)
+    val m = totalSec / 60L
+    val s = totalSec % 60L
+    return "%d:%02d".format(m, s)
+}
+
+private val ExpressiveTypography = Typography(
+    displaySmall = Typography().displaySmall.copy(
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.8).sp
+    ),
+    headlineLarge = Typography().headlineLarge.copy(
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.6).sp
+    ),
+    headlineMedium = Typography().headlineMedium.copy(
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.4).sp
+    ),
+    titleLarge = Typography().titleLarge.copy(
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.2).sp
+    ),
+    titleMedium = Typography().titleMedium.copy(
+        fontWeight = FontWeight.SemiBold
+    ),
+    labelLarge = Typography().labelLarge.copy(
+        fontWeight = FontWeight.SemiBold
+    )
+)
 
 class MainActivity : ComponentActivity() {
     private lateinit var bleClient: Qt43BleClient
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
         bleClient = Qt43BleClient(applicationContext)
+        Qt43MediaHub.refreshAccess(this)
+
         setContent {
-            val dark = isSystemInDarkTheme()
-            val ctx = LocalContext.current
-            val colors = if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-            MaterialTheme(colorScheme = colors) {
-                Qt43App(bleClient)
+            val context = LocalContext.current
+            var themePref by remember { mutableStateOf(ThemePreferences.loadThemeMode(context)) }
+            var albumThemeSync by remember { mutableStateOf(ThemePreferences.loadAlbumSync(context)) }
+            val mediaInfo by Qt43MediaHub.nowPlaying.collectAsState()
+            val systemDark = isSystemInDarkTheme()
+
+            val isDark = when (themePref) {
+                ThemePreference.SYSTEM -> systemDark
+                ThemePreference.LIGHT -> false
+                ThemePreference.DARK -> true
+            }
+
+            // Keep system status/nav bar icon contrast synced to our Light/Dark toggle
+            DisposableEffect(isDark) {
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightStatusBars = !isDark
+                controller.isAppearanceLightNavigationBars = !isDark
+                onDispose {}
+            }
+
+            val seedFromArt = if (albumThemeSync) mediaInfo.seedArgb else null
+            val targetScheme = when {
+                seedFromArt != null -> buildExpressiveColorScheme(seedFromArt, isDark)
+                else -> {
+                    val dynamic = runCatching {
+                        if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+                    }.getOrNull()
+                    dynamic ?: buildExpressiveColorScheme(DefaultExpressiveSeedArgb, isDark)
+                }
+            }
+            val colorScheme = rememberAnimatedColorScheme(targetScheme)
+
+            MaterialTheme(
+                colorScheme = colorScheme,
+                typography = ExpressiveTypography
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    Qt43ExpressiveApp(
+                        bleClient = bleClient,
+                        themePref = themePref,
+                        isDark = isDark,
+                        albumThemeSync = albumThemeSync,
+                        onSelectThemePref = { pref ->
+                            themePref = pref
+                            ThemePreferences.saveThemeMode(context, pref)
+                        },
+                        onQuickToggleDark = {
+                            val next = if (isDark) ThemePreference.LIGHT else ThemePreference.DARK
+                            themePref = next
+                            ThemePreferences.saveThemeMode(context, next)
+                        },
+                        onToggleAlbumSync = { enabled ->
+                            albumThemeSync = enabled
+                            ThemePreferences.saveAlbumSync(context, enabled)
+                        }
+                    )
+                }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Qt43MediaHub.refreshAccess(this)
     }
 
     override fun onDestroy() {
@@ -135,660 +298,1291 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Qt43App(ble: Qt43BleClient) {
-    val state by ble.state.collectAsState()
-    val ctx = LocalContext.current
+private fun Qt43ExpressiveApp(
+    bleClient: Qt43BleClient,
+    themePref: ThemePreference,
+    isDark: Boolean,
+    albumThemeSync: Boolean,
+    onSelectThemePref: (ThemePreference) -> Unit,
+    onQuickToggleDark: () -> Unit,
+    onToggleAlbumSync: (Boolean) -> Unit
+) {
+    val context = LocalContext.current
     val haptic = rememberQt43Haptics()
-    var tab by remember { mutableIntStateOf(0) }
+    val state by bleClient.state.collectAsState()
+    val mediaInfo by Qt43MediaHub.nowPlaying.collectAsState()
+    val hasMediaAccess by Qt43MediaHub.hasAccess.collectAsState()
 
-    val permLauncher = rememberLauncherForActivityResult(
+    var currentTab by remember { mutableStateOf(AppDestination.HOME) }
+    var mediaVolume by remember { mutableFloatStateOf(Qt43MediaHub.getMusicVolumeFraction(context)) }
+
+    // Keep volume slider synchronized with hardware volume buttons
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                mediaVolume = Qt43MediaHub.getMusicVolumeFraction(context)
+            }
+        }
+        val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        if (grants.values.all { it }) ble.startScanAndConnect()
+    ) { result ->
+        if (result.values.all { it }) {
+            bleClient.startScanAndConnect()
+        }
     }
 
-    fun connectWithPerms() {
+    fun requestConnect() {
         haptic(Qt43Haptic.PRESS)
-        val perms = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-        val missing = perms.filter { ContextCompat.checkSelfPermission(ctx, it) != PackageManager.PERMISSION_GRANTED }
-        if (missing.isEmpty()) ble.startScanAndConnect() else permLauncher.launch(missing.toTypedArray())
+        val needed = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+            .filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
+        if (needed.isEmpty()) {
+            bleClient.startScanAndConnect()
+        } else {
+            permissionLauncher.launch(needed.toTypedArray())
+        }
     }
 
-    LaunchedEffect(Unit) {
-        connectWithPerms()
-    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+        ) {
+            // Compact Expressive Top Bar
+            ExpressiveTopBar(
+                title = when (currentTab) {
+                    AppDestination.HOME -> state.deviceName
+                    AppDestination.SOUND -> "Sound Studio"
+                    AppDestination.CONTROLS -> "Touch Controls"
+                    AppDestination.DEVICE -> "Device"
+                },
+                connected = state.connected,
+                statusText = state.statusText,
+                isDark = isDark,
+                onToggleTheme = {
+                    haptic(Qt43Haptic.TOGGLE)
+                    onQuickToggleDark()
+                },
+                onConnectionClick = {
+                    if (state.connected) {
+                        haptic(Qt43Haptic.PRESS)
+                        bleClient.disconnect()
+                    } else {
+                        requestConnect()
+                    }
+                }
+            )
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 0.dp
-            ) {
-                val items = listOf(
-                    Triple(0, "Home", Icons.Rounded.Home),
-                    Triple(1, "Sound", Icons.Rounded.GraphicEq),
-                    Triple(2, "Controls", Icons.Rounded.TouchApp),
-                    Triple(3, "Device", Icons.Rounded.Headphones)
-                )
-                items.forEach { (idx, label, icon) ->
-                    NavigationBarItem(
-                        selected = tab == idx,
-                        onClick = {
-                            if (tab != idx) {
-                                haptic(Qt43Haptic.TICK)
-                                tab = idx
-                            }
+            // Main Adaptive Screen Content
+            AnimatedContent(
+                targetState = currentTab,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
+                },
+                modifier = Modifier.weight(1f),
+                label = "tab_content"
+            ) { tab ->
+                when (tab) {
+                    AppDestination.HOME -> HomeScreen(
+                        state = state,
+                        mediaInfo = mediaInfo,
+                        hasMediaAccess = hasMediaAccess,
+                        albumThemeSync = albumThemeSync,
+                        mediaVolume = mediaVolume,
+                        onConnectClick = { if (state.connected) bleClient.disconnect() else requestConnect() },
+                        onOpenMediaAccess = {
+                            haptic(Qt43Haptic.PRESS)
+                            Qt43MediaHub.openNotificationAccessSettings(context)
                         },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = {
-                            Text(
-                                text = label,
-                                fontWeight = if (tab == idx) FontWeight.SemiBold else FontWeight.Medium
-                            )
+                        onPlayPause = {
+                            haptic(Qt43Haptic.PRESS)
+                            Qt43MediaHub.togglePlayPause()
+                        },
+                        onSkipPrev = {
+                            haptic(Qt43Haptic.TICK)
+                            Qt43MediaHub.skipPrevious()
+                        },
+                        onSkipNext = {
+                            haptic(Qt43Haptic.TICK)
+                            Qt43MediaHub.skipNext()
+                        },
+                        onChangeVolume = { frac ->
+                            mediaVolume = frac
+                            Qt43MediaHub.setMusicVolumeFraction(context, frac)
+                        },
+                        onOpenSound = {
+                            haptic(Qt43Haptic.TICK)
+                            currentTab = AppDestination.SOUND
+                        },
+                        onToggleGameMode = {
+                            haptic(Qt43Haptic.TOGGLE)
+                            bleClient.setGameMode(!state.gameMode)
+                        },
+                        onToggleSleepMode = {
+                            haptic(Qt43Haptic.TOGGLE)
+                            bleClient.setSleepMode(!state.sleepMode)
                         }
+                    )
+
+                    AppDestination.SOUND -> SoundScreen(
+                        state = state,
+                        haptic = haptic,
+                        onSelectPreset = { bleClient.selectPreset(it) },
+                        onSetCustomEq = { bleClient.setCustomEq(it) },
+                        onSetBalance = { bleClient.setBalance(it) }
+                    )
+
+                    AppDestination.CONTROLS -> ControlsScreen(
+                        state = state,
+                        haptic = haptic,
+                        onSetGesture = { side, type, action ->
+                            bleClient.setGesture(side, type, action)
+                        }
+                    )
+
+                    AppDestination.DEVICE -> DeviceScreen(
+                        state = state,
+                        themePref = themePref,
+                        albumThemeSync = albumThemeSync,
+                        hasMediaAccess = hasMediaAccess,
+                        haptic = haptic,
+                        onSelectThemePref = onSelectThemePref,
+                        onToggleAlbumSync = onToggleAlbumSync,
+                        onOpenMediaAccess = { Qt43MediaHub.openNotificationAccessSettings(context) },
+                        onToggleSleepMode = { bleClient.setSleepMode(!state.sleepMode) },
+                        onSetPromptVolume = { bleClient.setPromptVolume(it) },
+                        onSetAutoPowerOff = { bleClient.setAutoPowerOff(it) },
+                        onPowerOff = { bleClient.powerOff() }
                     )
                 }
             }
         }
-    ) { padding ->
-        AnimatedContent(
-            targetState = tab,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            transitionSpec = {
-                (fadeIn(tween(200)) + slideInVertically(
-                    animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
-                    initialOffsetY = { it / 18 }
-                )) togetherWith (fadeOut(tween(130)) + slideOutVertically(
-                    animationSpec = tween(130),
-                    targetOffsetY = { -it / 32 }
-                ))
+
+        // Original Floating Expressive Pill Navigation Dock
+        FloatingExpressiveNavDock(
+            current = currentTab,
+            onSelect = { dest ->
+                if (dest != currentTab) {
+                    haptic(Qt43Haptic.TICK)
+                    currentTab = dest
+                }
             },
-            label = "tab_content"
-        ) { currentTab ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 14.dp)
+        )
+    }
+}
+
+@Composable
+private fun ExpressiveTopBar(
+    title: String,
+    connected: Boolean,
+    statusText: String,
+    isDark: Boolean,
+    onToggleTheme: () -> Unit,
+    onConnectionClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(top = 2.dp)
             ) {
-                when (currentTab) {
-                    0 -> HomeTab(
-                        state = state,
-                        onConnect = ::connectWithPerms,
-                        onDisconnect = {
-                            haptic(Qt43Haptic.PRESS)
-                            ble.disconnect()
-                        },
-                        onGameMode = { enabled ->
-                            haptic(Qt43Haptic.TOGGLE)
-                            ble.setGameMode(enabled)
-                        },
-                        onOpenSound = {
-                            haptic(Qt43Haptic.TICK)
-                            tab = 1
-                        }
-                    )
-                    1 -> SoundTab(
-                        state = state,
-                        onSelectPreset = { preset ->
-                            haptic(Qt43Haptic.CONFIRM)
-                            ble.selectPreset(preset)
-                        },
-                        onCustomEq = { gains ->
-                            haptic(Qt43Haptic.TICK)
-                            ble.setCustomEq(gains)
-                        },
-                        onBalance = { value ->
-                            ble.setBalance(value)
-                        }
-                    )
-                    2 -> ControlsTab(
-                        state = state,
-                        onSetGesture = { side, g, act ->
-                            haptic(Qt43Haptic.CONFIRM)
-                            ble.setGesture(side, g, act)
-                        },
-                        onTapTest = { haptic(Qt43Haptic.PRESS) }
-                    )
-                    3 -> DeviceTab(
-                        state = state,
-                        onSleepMode = { enabled ->
-                            haptic(Qt43Haptic.TOGGLE)
-                            ble.setSleepMode(enabled)
-                        },
-                        onPromptVol = { vol ->
-                            ble.setPromptVolume(vol)
-                        },
-                        onAutoPowerOff = { mins ->
-                            haptic(Qt43Haptic.TICK)
-                            ble.setAutoPowerOff(mins)
-                        },
-                        onPowerOff = {
-                            haptic(Qt43Haptic.WARNING)
-                            ble.powerOff()
-                        }
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (connected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outlineVariant
+                        )
+                )
+                Text(
+                    text = if (connected) "Connected" else statusText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                onClick = onToggleTheme,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                        contentDescription = if (isDark) "Switch to light mode" else "Switch to dark mode",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-                Spacer(Modifier.height(12.dp))
+            }
+
+            Surface(
+                onClick = onConnectionClick,
+                shape = CircleShape,
+                color = if (connected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (connected) Icons.Rounded.Bluetooth else Icons.Rounded.BluetoothDisabled,
+                        contentDescription = if (connected) "Disconnect earbuds" else "Connect earbuds",
+                        tint = if (connected) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-fun HomeTab(
-    state: Qt43State,
-    onConnect: () -> Unit,
-    onDisconnect: () -> Unit,
-    onGameMode: (Boolean) -> Unit,
-    onOpenSound: () -> Unit
+private fun FloatingExpressiveNavDock(
+    current: AppDestination,
+    onSelect: (AppDestination) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    var heroView by remember { mutableIntStateOf(0) }
-    val heroRes = when (heroView) {
-        1 -> R.drawable.qt43_case_closed
-        2 -> R.drawable.qt43_bud_left
-        else -> R.drawable.qt43_hero_open
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+        shadowElevation = 6.dp,
+        tonalElevation = 3.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppDestination.entries.forEach { dest ->
+                val selected = dest == current
+                val bg by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    animationSpec = tween(220),
+                    label = "nav_bg"
+                )
+                val fg by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = tween(220),
+                    label = "nav_fg"
+                )
+                val scale by animateFloatAsState(
+                    targetValue = if (selected) 1.0f else 0.95f,
+                    animationSpec = ExpressiveMotion.SpatialFast,
+                    label = "nav_scale"
+                )
+
+                Row(
+                    modifier = Modifier
+                        .scale(scale)
+                        .clip(CircleShape)
+                        .background(bg)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { onSelect(dest) }
+                        .padding(
+                            horizontal = if (selected) 16.dp else 12.dp,
+                            vertical = 10.dp
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = dest.icon,
+                        contentDescription = dest.label,
+                        tint = fg,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    if (selected) {
+                        Text(
+                            text = dest.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = fg,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
     }
-    val floatAnim = rememberInfiniteTransition(label = "hero_float")
-    val bobY by floatAnim.animateFloat(
-        initialValue = 0f,
-        targetValue = if (state.connected) -6f else 0f,
+}
+
+@Composable
+private fun HomeScreen(
+    state: Qt43State,
+    mediaInfo: NowPlayingInfo,
+    hasMediaAccess: Boolean,
+    albumThemeSync: Boolean,
+    mediaVolume: Float,
+    onConnectClick: () -> Unit,
+    onOpenMediaAccess: () -> Unit,
+    onPlayPause: () -> Unit,
+    onSkipPrev: () -> Unit,
+    onSkipNext: () -> Unit,
+    onChangeVolume: (Float) -> Unit,
+    onOpenSound: () -> Unit,
+    onToggleGameMode: () -> Unit,
+    onToggleSleepMode: () -> Unit
+) {
+    val activePresetName = EqPreset.fromId(state.eqPresetId)?.label
+        ?: if (state.eqPresetId == 0xFF) "Custom EQ" else "Default"
+
+    val infiniteTransition = rememberInfiniteTransition(label = "hero_float")
+    val bobOffset by infiniteTransition.animateFloat(
+        initialValue = -4f,
+        targetValue = 4f,
         animationSpec = infiniteRepeatable(
-            animation = tween(2200),
+            animation = tween(2600, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "bob_y"
     )
 
-    // Expressive Hero Showcase Card
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // 1. In-case ONLY Expressive Hero Stage (No view tabs, transparent cutout + dynamic Material border)
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(34.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    ScallopedBackdrop(
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        modifier = Modifier
+                            .size(210.dp)
+                            .align(Alignment.TopEnd)
+                            .offset(x = 46.dp, y = (-40).dp),
+                        lobes = 10,
+                        depth = 0.08f
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 22.dp, vertical = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = if (state.connected) "Ready to listen" else "Not connected",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (state.connected) {
+                                    "EQ · $activePresetName" + if (state.gameMode) " · Low latency" else ""
+                                } else {
+                                    "Open the case or tap connect to sync your earbuds."
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            Spacer(modifier = Modifier.height(2.dp))
+
+                            Button(
+                                onClick = onConnectClick,
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (state.connected) MaterialTheme.colorScheme.surfaceContainerHighest
+                                    else MaterialTheme.colorScheme.primary,
+                                    contentColor = if (state.connected) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onPrimary
+                                ),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (state.connected) Icons.Rounded.BluetoothDisabled else Icons.Rounded.Bluetooth,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(text = if (state.connected) "Disconnect" else "Connect")
+                            }
+                        }
+
+                        CutoutSticker(
+                            imageRes = R.drawable.qt43_hero_open,
+                            outlineRes = R.drawable.qt43_hero_open_outline,
+                            outlineColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentDescription = "QCY Buds QT43 open charging case",
+                            alpha = if (state.connected) 1f else 0.72f,
+                            modifier = Modifier
+                                .width(134.dp)
+                                .aspectRatio(526f / 748f)
+                                .offset(y = if (state.connected) bobOffset.dp else 0.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Live Now Playing Media Pill with Album Art Dynamic Theming & Volume Slider
+        item {
+            NowPlayingMediaPill(
+                mediaInfo = mediaInfo,
+                hasMediaAccess = hasMediaAccess,
+                albumThemeSync = albumThemeSync,
+                volume = mediaVolume,
+                onOpenMediaAccess = onOpenMediaAccess,
+                onPlayPause = onPlayPause,
+                onSkipPrev = onSkipPrev,
+                onSkipNext = onSkipNext,
+                onChangeVolume = onChangeVolume
+            )
+        }
+
+        // 3. 2-Column Left & Right Earbud Battery Cards ONLY (NO Case Battery — QT43 doesn't report it!)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                EarbudBatteryCard(
+                    label = "Left",
+                    percent = state.batteryLeft,
+                    imageRes = R.drawable.qt43_bud_left,
+                    outlineRes = R.drawable.qt43_bud_left_outline,
+                    modifier = Modifier.weight(1f)
+                )
+                EarbudBatteryCard(
+                    label = "Right",
+                    percent = state.batteryRight,
+                    imageRes = R.drawable.qt43_bud_right,
+                    outlineRes = R.drawable.qt43_bud_right_outline,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // 4. Expressive Quick Modes Grid
+        item {
+            Surface(
+                onClick = onOpenSound,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(26.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.secondary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.GraphicEq,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Equalizer",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
+                        )
+                        Text(
+                            text = activePresetName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
+                    )
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                CompactModeChip(
+                    title = "Game mode",
+                    subtitle = if (state.gameMode) "Low latency" else "Standard",
+                    active = state.gameMode,
+                    enabled = state.connected,
+                    icon = Icons.Rounded.SportsEsports,
+                    onClick = onToggleGameMode,
+                    modifier = Modifier.weight(1f)
+                )
+                CompactModeChip(
+                    title = "Sleep mode",
+                    subtitle = if (state.sleepMode) "Touch locked" else "Active",
+                    active = state.sleepMode,
+                    enabled = state.connected,
+                    icon = Icons.Rounded.Bedtime,
+                    onClick = onToggleSleepMode,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NowPlayingMediaPill(
+    mediaInfo: NowPlayingInfo,
+    hasMediaAccess: Boolean,
+    albumThemeSync: Boolean,
+    volume: Float,
+    onOpenMediaAccess: () -> Unit,
+    onPlayPause: () -> Unit,
+    onSkipPrev: () -> Unit,
+    onSkipNext: () -> Unit,
+    onChangeVolume: (Float) -> Unit
+) {
+    var nowElapsed by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
+    LaunchedEffect(mediaInfo.isPlaying, mediaInfo.positionMs, mediaInfo.lastUpdateElapsedMs) {
+        while (mediaInfo.isPlaying) {
+            nowElapsed = android.os.SystemClock.elapsedRealtime()
+            delay(500L)
+        }
+        nowElapsed = android.os.SystemClock.elapsedRealtime()
+    }
+
+    val spin = rememberInfiniteTransition(label = "disc_spin")
+    val discAngle by spin.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(9000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "disc_angle"
+    )
+
+    val playButtonCorner by animateDpAsState(
+        targetValue = if (mediaInfo.isPlaying) 20.dp else 32.dp,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 460f),
+        label = "play_morph"
+    )
+
+    val posMs = mediaInfo.currentPositionMs(nowElapsed)
+    val progress = if (mediaInfo.durationMs > 0L) (posMs.toFloat() / mediaInfo.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = MaterialTheme.colorScheme.primaryContainer
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            ScallopedBackdrop(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                modifier = Modifier
-                    .size(210.dp)
-                    .align(Alignment.TopEnd)
-                    .offset(x = 46.dp, y = (-42).dp)
-            )
-            Column(
-                modifier = Modifier.padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (state.connected) "Connected · FW ${state.firmware}" else state.statusText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = state.deviceName,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    FilledTonalButton(
-                        onClick = if (state.connected) onDisconnect else onConnect,
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (state.connected) Icons.Rounded.Bluetooth else Icons.Rounded.BluetoothDisabled,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (state.connected) "Disconnect" else "Connect")
-                    }
-                }
-
-                // Studio Matte Black QCY QT43 Product Showcase
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(190.dp)
-                        .graphicsLayer { translationY = bobY },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        modifier = Modifier.size(176.dp),
-                        shape = RoundedCornerShape(28.dp),
-                        color = Color(0xFFF7F4FB)
-                    ) {
-                        Image(
-                            painter = painterResource(id = heroRes),
-                            contentDescription = "QCY Buds QT43 matte black",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-
-                // Photo view switcher
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            listOf("In case", "Case", "Earbud").forEachIndexed { idx, label ->
-                                val active = heroView == idx
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (active) MaterialTheme.colorScheme.primaryContainer
-                                            else Color.Transparent
-                                        )
-                                        .clickable { heroView = idx }
-                                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Individual Wavy Battery Cards
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = "Battery",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            BatteryTile(
-                label = "Left",
-                level = state.batteryLeft,
-                imageRes = R.drawable.qt43_bud_left,
-                modifier = Modifier.weight(1f)
-            )
-            BatteryTile(
-                label = "Case",
-                level = state.batteryCase,
-                imageRes = R.drawable.qt43_case_closed,
-                modifier = Modifier.weight(1f)
-            )
-            BatteryTile(
-                label = "Right",
-                level = state.batteryRight,
-                imageRes = R.drawable.qt43_bud_right,
-                mirror = true,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-
-    // Active EQ shortcut card
-    val eqLabel = EqPreset.fromId(state.eqPresetId)?.label ?: "Custom"
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .clickable { onOpenSound() },
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.GraphicEq,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Active EQ preset",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = eqLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-
-    // Game Mode Expressive Morphing Tile
-    ExpressiveModeTile(
-        title = "Game mode",
-        subtitle = if (state.gameMode) "Low latency link active" else "Standard audio buffering",
-        active = state.gameMode,
-        enabled = state.connected,
-        icon = Icons.Rounded.SportsEsports,
-        onClick = { onGameMode(!state.gameMode) }
-    )
-}
-
-@Composable
-private fun BatteryTile(
-    label: String,
-    level: Int?,
-    imageRes: Int,
-    mirror: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = Color(0xFFF7F4FB)
-            ) {
+            // Subtle tonal artwork wash across background
+            if (mediaInfo.artwork != null) {
                 Image(
-                    painter = painterResource(id = imageRes),
-                    contentDescription = label,
+                    bitmap = mediaInfo.artwork.asImageBitmap(),
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { scaleX = if (mirror) -1f else 1f }
+                        .matchParentSize()
+                        .alpha(0.16f)
                 )
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = if (level != null) "$level%" else "—",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = if (level != null && level <= 20) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            WavyBatteryIndicator(percent = level)
-        }
-    }
-}
 
-@Composable
-fun SoundTab(
-    state: Qt43State,
-    onSelectPreset: (EqPreset) -> Unit,
-    onCustomEq: (List<Int>) -> Unit,
-    onBalance: (Int) -> Unit
-) {
-    Column {
-        Text(
-            text = "Sound studio",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Hardware DSP presets and 10-band custom curve",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-
-    // Hardware EQ Presets grid
-    val presets = EqPreset.entries
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (rowIdx in presets.indices step 3) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                for (colIdx in 0 until 3) {
-                    val preset = presets.getOrNull(rowIdx + colIdx)
-                    if (preset != null) {
-                        val selected = state.eqPresetId == preset.id
-                        val shapeCorner by animateDpAsState(
-                            targetValue = if (selected) 26.dp else 18.dp,
-                            animationSpec = spring(dampingRatio = 0.68f, stiffness = 460f),
-                            label = "preset_corner"
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f)
+                            )
                         )
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(shapeCorner))
-                                .clickable(enabled = state.connected) { onSelectPreset(preset) },
-                            shape = RoundedCornerShape(shapeCorner),
-                            color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (mediaInfo.artwork != null) {
+                            Image(
+                                bitmap = mediaInfo.artwork.asImageBitmap(),
+                                contentDescription = mediaInfo.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Album,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .rotate(if (mediaInfo.isPlaying) discAngle else 0f)
+                            )
+                        }
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            Icon(
+                                imageVector = Icons.Rounded.Album,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.76f),
+                                modifier = Modifier
+                                    .size(13.dp)
+                                    .rotate(if (mediaInfo.isPlaying) discAngle else 0f)
+                            )
+                            Text(
+                                text = when {
+                                    !hasMediaAccess -> "Live media & color sync"
+                                    mediaInfo.hasActiveSession && albumThemeSync && mediaInfo.seedArgb != null -> "Theme synced to artwork"
+                                    mediaInfo.hasActiveSession -> "Now playing"
+                                    else -> "Ready for music"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.76f)
+                            )
+                        }
+                        Text(
+                            text = when {
+                                !hasMediaAccess -> "Enable media access"
+                                mediaInfo.hasActiveSession -> mediaInfo.title
+                                else -> "Nothing playing yet"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = when {
+                                !hasMediaAccess -> "Show active songs & adapt theme colors"
+                                mediaInfo.hasActiveSession -> mediaInfo.artist.ifBlank { "Media session" }
+                                else -> "Play a track to colorize QT43"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (!hasMediaAccess) {
+                    FilledTonalButton(
+                        onClick = onOpenMediaAccess,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsActive,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = "Allow notification access")
+                    }
+                } else if (mediaInfo.hasActiveSession) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        WavyMediaProgressBar(
+                            progress = progress,
+                            isPlaying = mediaInfo.isPlaying,
+                            activeColor = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.22f)
+                        )
+                        if (mediaInfo.durationMs > 0L) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = preset.label,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurface
+                                    text = formatDurationMs(posMs),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.74f)
                                 )
                                 Text(
-                                    text = "DSP 0x0${preset.id}",
+                                    text = formatDurationMs(mediaInfo.durationMs),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.74f)
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            onClick = onSkipPrev,
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f),
+                            modifier = Modifier.size(46.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SkipPrevious,
+                                    contentDescription = "Previous track",
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Surface(
+                            onClick = onPlayPause,
+                            shape = RoundedCornerShape(playButtonCorner),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .width(78.dp)
+                                .height(54.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (mediaInfo.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    contentDescription = if (mediaInfo.isPlaying) "Pause" else "Play",
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(30.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Surface(
+                            onClick = onSkipNext,
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f),
+                            modifier = Modifier.size(46.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SkipNext,
+                                    contentDescription = "Next track",
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }
                     }
                 }
+
+                // Inline Media Volume Control
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconButton(
+                        onClick = { onChangeVolume(if (volume > 0.01f) 0f else 0.55f) },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (volume <= 0.01f) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                            contentDescription = "Toggle mute",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Slider(
+                        value = volume,
+                        onValueChange = onChangeVolume,
+                        modifier = Modifier.weight(1f),
+                        colors = SliderDefaults.colors(
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.22f)
+                        )
+                    )
+                    Text(
+                        text = "${(volume * 100f).roundToInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.width(38.dp)
+                    )
+                }
             }
         }
     }
+}
 
-    // Live Curve + 10-band Custom EQ (±6 dB)
-    var selectedBand by remember { mutableIntStateOf(0) }
-    var draftGains by remember(state.eqGains) { mutableStateOf(state.eqGains.map { it.coerceIn(-6, 6) }) }
-
+@Composable
+private fun EarbudBatteryCard(
+    label: String,
+    percent: Int?,
+    imageRes: Int,
+    outlineRes: Int,
+    modifier: Modifier = Modifier
+) {
+    val isLow = percent != null && percent <= 20
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val activeName = EqPreset.fromId(state.eqPresetId)?.label ?: "Custom"
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                CutoutSticker(
+                    imageRes = imageRes,
+                    outlineRes = outlineRes,
+                    outlineColor = if (isLow) MaterialTheme.colorScheme.errorContainer
+                    else MaterialTheme.colorScheme.primaryContainer,
+                    contentDescription = "$label earbud",
+                    alpha = if (percent != null) 1f else 0.45f,
+                    modifier = Modifier
+                        .size(width = 50.dp, height = 66.dp)
+                )
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = percent?.let { "$it%" } ?: "—",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isLow) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            WavyBatteryIndicator(percent = percent)
+        }
+    }
+}
+
+@Composable
+private fun CompactModeChip(
+    title: String,
+    subtitle: String,
+    active: Boolean,
+    enabled: Boolean,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val corner by animateDpAsState(
+        targetValue = if (active) 28.dp else 20.dp,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 460f),
+        label = "chip_corner"
+    )
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shape = RoundedCornerShape(corner),
+        color = if (active) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Curve preview",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = activeName,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer
-            ) {
-                ExpressiveEqCurve(
-                    gains = state.eqGains,
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp)
+                        .size(40.dp)
+                        .clip(if (active) CircleShape else RoundedCornerShape(14.dp))
+                        .background(
+                            if (active) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceContainerHighest
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (active) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Text(
+                    text = if (active) "On" else "Off",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (active) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.45f)
                 )
             }
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.55f)
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (active) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.45f)
+                )
+            }
+        }
+    }
+}
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+@Composable
+private fun SoundScreen(
+    state: Qt43State,
+    haptic: (Qt43Haptic) -> Unit,
+    onSelectPreset: (EqPreset) -> Unit,
+    onSetCustomEq: (List<Int>) -> Unit,
+    onSetBalance: (Int) -> Unit
+) {
+    val activePreset = EqPreset.fromId(state.eqPresetId)
+    val curveGains = if (activePreset != null) presetPreviewCurve(activePreset) else state.eqGains
+    var draftGains by remember(state.eqGains, state.eqPresetId) {
+        mutableStateOf(state.eqGains.map { it.coerceIn(-6, 6) })
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // Response Curve Hero Card
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(30.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
-                Qt43Protocol.EQ_FREQS.forEachIndexed { idx, freq ->
-                    val selected = selectedBand == idx
-                    Surface(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable { selectedBand = idx },
-                        shape = CircleShape,
-                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = "$freq · ${if (draftGains[idx] > 0) "+${draftGains[idx]}" else "${draftGains[idx]}"}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        Column {
+                            Text(
+                                text = activePreset?.label ?: "Custom EQ",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = activePreset?.let(::presetSubtitle) ?: "Personal 10-band curve",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                haptic(Qt43Haptic.PRESS)
+                                onSelectPreset(EqPreset.DEFAULT)
+                            },
+                            enabled = state.connected,
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Reset")
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(vertical = 8.dp)
+                    ) {
+                        ExpressiveEqCurve(
+                            gains = curveGains,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(148.dp)
                         )
                     }
                 }
             }
+        }
 
+        // Clean 2-Column Presets (ZERO DSP 0x0X strings!)
+        item {
+            Text(
+                text = "Presets",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+
+        val rows = EqPreset.entries.chunked(2)
+        items(rows.size) { rowIndex ->
+            val pair = rows[rowIndex]
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "${Qt43Protocol.EQ_FREQS[selectedBand]} Hz",
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.width(52.dp)
-                )
-                Slider(
-                    value = draftGains[selectedBand].toFloat(),
-                    onValueChange = { v ->
-                        val next = draftGains.toMutableList()
-                        next[selectedBand] = v.roundToInt().coerceIn(-6, 6)
-                        draftGains = next
-                    },
-                    onValueChangeFinished = { onCustomEq(draftGains) },
-                    valueRange = -6f..6f,
-                    steps = 11,
-                    enabled = state.connected,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "${if (draftGains[selectedBand] > 0) "+" else ""}${draftGains[selectedBand]} dB",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.width(48.dp)
-                )
+                pair.forEach { preset ->
+                    val selected = state.eqPresetId == preset.id
+                    Surface(
+                        onClick = {
+                            haptic(Qt43Haptic.CONFIRM)
+                            onSelectPreset(preset)
+                        },
+                        enabled = state.connected,
+                        shape = RoundedCornerShape(if (selected) 26.dp else 18.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = preset.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = presetSubtitle(preset),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
             }
         }
-    }
 
-    // Left-Right Balance
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
+        // 10-Band Custom Equalizer
+        item {
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
-                Text(
-                    text = "Left-right balance",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = when {
-                        state.balance < 50 -> "L ${50 - state.balance}"
-                        state.balance > 50 -> "R ${state.balance - 50}"
-                        else -> "Centre"
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(enabled = state.connected) { onBalance(50) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Custom equalizer",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "±6 dB",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Qt43Protocol.EQ_FREQS.forEachIndexed { index, freq ->
+                        val gain = draftGains.getOrElse(index) { 0 }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = freq,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(34.dp)
+                            )
+                            Slider(
+                                value = gain.toFloat(),
+                                onValueChange = { value ->
+                                    val snapped = value.roundToInt().coerceIn(-6, 6)
+                                    if (snapped != gain) {
+                                        haptic(Qt43Haptic.TICK)
+                                        draftGains = draftGains.toMutableList().apply {
+                                            if (index < size) this[index] = snapped
+                                        }
+                                    }
+                                },
+                                onValueChangeFinished = {
+                                    onSetCustomEq(draftGains)
+                                },
+                                valueRange = -6f..6f,
+                                steps = 11,
+                                enabled = state.connected,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = if (gain > 0) "+$gain" else "$gain",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.width(26.dp)
+                            )
+                        }
+                    }
+                }
             }
-            Slider(
-                value = state.balance.toFloat(),
-                onValueChange = { onBalance(it.roundToInt()) },
-                valueRange = 0f..100f,
-                enabled = state.connected
-            )
-            Row(
+        }
+
+        // L / R Channel Balance
+        item {
+            val offset = state.balance - 50
+            val balanceText = when {
+                offset == 0 -> "Centered"
+                offset < 0 -> "Left ${abs(offset)}%"
+                else -> "Right $offset%"
+            }
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
-                Text("L", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("0", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("R", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CenterFocusStrong,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Text(
+                                text = "Channel balance",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                haptic(Qt43Haptic.TICK)
+                                onSetBalance(50)
+                            },
+                            enabled = state.connected
+                        ) {
+                            Text(balanceText)
+                        }
+                    }
+                    Slider(
+                        value = state.balance.toFloat(),
+                        onValueChange = { onSetBalance(it.roundToInt()) },
+                        valueRange = 0f..100f,
+                        enabled = state.connected
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Left", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Center", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Right", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
@@ -796,211 +1590,147 @@ fun SoundTab(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ControlsTab(
+private fun ControlsScreen(
     state: Qt43State,
-    onSetGesture: (Int, Int, Int) -> Unit,
-    onTapTest: () -> Unit
+    haptic: (Qt43Haptic) -> Unit,
+    onSetGesture: (Int, Int, Int) -> Unit
 ) {
     var selectedSide by remember { mutableIntStateOf(1) } // 1 = Left, 2 = Right
-    var editing by remember { mutableStateOf<GestureType?>(null) }
+    var editingGesture by remember { mutableStateOf<GestureType?>(null) }
 
-    Column {
-        Text(
-            text = "Touch controls",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Customize capacitive stem gestures per earbud",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-
-    // Side switcher + studio earbud visual
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        // Side-by-side Tactile L/R Cutout Selector (NO white boxes, ZERO scaleX flipping!)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                EarbudSelectCard(
+                    label = "Left bud",
+                    selected = selectedSide == 1,
+                    imageRes = R.drawable.qt43_bud_left,
+                    outlineRes = R.drawable.qt43_bud_left_outline,
+                    onClick = {
+                        haptic(Qt43Haptic.TICK)
+                        selectedSide = 1
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                EarbudSelectCard(
+                    label = "Right bud",
+                    selected = selectedSide == 2,
+                    imageRes = R.drawable.qt43_bud_right,
+                    outlineRes = R.drawable.qt43_bud_right_outline,
+                    onClick = {
+                        haptic(Qt43Haptic.TICK)
+                        selectedSide = 2
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // Gesture Action Cards
+        items(GestureType.entries.size) { idx ->
+            val gesture = GestureType.entries[idx]
+            val currentAction = GestureAction.fromId(state.gestures[selectedSide to gesture.id] ?: 0)
             Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                onClick = {
+                    haptic(Qt43Haptic.PRESS)
+                    editingGesture = gesture
+                },
+                enabled = state.connected,
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf(1 to "Left bud", 2 to "Right bud").forEach { (sideId, label) ->
-                        val active = selectedSide == sideId
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(CircleShape)
-                                .background(
-                                    if (active) MaterialTheme.colorScheme.primaryContainer
-                                    else Color.Transparent
-                                )
-                                .clickable { selectedSide = sideId }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(164.dp)
-                    .clickable { onTapTest() },
-                contentAlignment = Alignment.Center
-            ) {
-                ScallopedBackdrop(
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    modifier = Modifier.fillMaxSize()
-                )
-                Surface(
-                    modifier = Modifier.size(124.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    color = Color(0xFFF7F4FB)
-                ) {
-                    Image(
-                        painter = painterResource(
-                            id = if (selectedSide == 1) R.drawable.qt43_bud_left else R.drawable.qt43_bud_right
-                        ),
-                        contentDescription = if (selectedSide == 1) "Left earbud" else "Right earbud",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { scaleX = if (selectedSide == 2) -1f else 1f }
-                    )
-                }
-            }
-        }
-    }
-
-    // Gesture mapping list
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(modifier = Modifier.padding(8.dp)) {
-            GestureType.entries.forEachIndexed { idx, g ->
-                val actionId = state.gestures[selectedSide to g.id] ?: 0
-                val actionLabel = GestureAction.fromId(actionId).label
-                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable(enabled = state.connected) { editing = g }
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = g.label,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = gesture.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (selectedSide == 1) "Left stem sensor" else "Right stem sensor",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = actionLabel,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            text = currentAction.label,
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                }
-                if (idx < GestureType.entries.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                    )
                 }
             }
         }
     }
 
-    editing?.let { g ->
-        val current = state.gestures[selectedSide to g.id] ?: 0
+    editingGesture?.let { gesture ->
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val currentActionId = state.gestures[selectedSide to gesture.id] ?: 0
         ModalBottomSheet(
-            onDismissRequest = { editing = null },
+            onDismissRequest = { editingGesture = null },
             sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "${if (selectedSide == 1) "Left" else "Right"} · ${g.label}",
+                    text = "${if (selectedSide == 1) "Left" else "Right"} · ${gesture.label}",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                GestureAction.entries.forEach { act ->
-                    val chosen = current == act.id
+                Spacer(modifier = Modifier.height(4.dp))
+                GestureAction.entries.forEach { action ->
+                    val chosen = action.id == currentActionId
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable {
-                                onSetGesture(selectedSide, g.id, act.id)
-                                editing = null
-                            },
+                        onClick = {
+                            haptic(Qt43Haptic.CONFIRM)
+                            onSetGesture(selectedSide, gesture.id, action.id)
+                            editingGesture = null
+                        },
                         shape = RoundedCornerShape(18.dp),
                         color = if (chosen) MaterialTheme.colorScheme.primaryContainer
-                        else Color.Transparent
+                        else MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = act.label,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurface
-                            )
-                            if (chosen) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
+                        Text(
+                            text = action.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
+                        )
                     }
                 }
             }
@@ -1009,101 +1739,297 @@ fun ControlsTab(
 }
 
 @Composable
-fun DeviceTab(
+private fun EarbudSelectCard(
+    label: String,
+    selected: Boolean,
+    imageRes: Int,
+    outlineRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val corner by animateDpAsState(
+        targetValue = if (selected) 32.dp else 22.dp,
+        animationSpec = spring(dampingRatio = 0.66f, stiffness = 420f),
+        label = "bud_corner"
+    )
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(corner),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.then(
+            if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(corner))
+            else Modifier
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 18.dp, horizontal = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            CutoutSticker(
+                imageRes = imageRes,
+                outlineRes = outlineRes,
+                outlineColor = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.primaryContainer,
+                contentDescription = label,
+                modifier = Modifier
+                    .height(104.dp)
+                    .aspectRatio(364f / 508f)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeviceScreen(
     state: Qt43State,
-    onSleepMode: (Boolean) -> Unit,
-    onPromptVol: (Int) -> Unit,
-    onAutoPowerOff: (Int) -> Unit,
+    themePref: ThemePreference,
+    albumThemeSync: Boolean,
+    hasMediaAccess: Boolean,
+    haptic: (Qt43Haptic) -> Unit,
+    onSelectThemePref: (ThemePreference) -> Unit,
+    onToggleAlbumSync: (Boolean) -> Unit,
+    onOpenMediaAccess: () -> Unit,
+    onToggleSleepMode: () -> Unit,
+    onSetPromptVolume: (Int) -> Unit,
+    onSetAutoPowerOff: (Int) -> Unit,
     onPowerOff: () -> Unit
 ) {
     var confirmPowerOff by remember { mutableStateOf(false) }
 
-    Column {
-        Text(
-            text = "Device",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Hardware behavior, prompts, and power management",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-
-    ExpressiveModeTile(
-        title = "Sleep mode",
-        subtitle = if (state.sleepMode) "Touch sensors locked" else "Disable touch controls while resting",
-        active = state.sleepMode,
-        enabled = state.connected,
-        icon = Icons.Rounded.NightsStay,
-        onClick = { onSleepMode(!state.sleepMode) }
-    )
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+        // Appearance & Album Art Theme Sync Card
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(30.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.VolumeUp,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Palette,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         Text(
-                            text = "Voice prompt volume",
+                            text = "Appearance",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    Text(
-                        text = "${state.promptVolume}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+
+                    // Light / Dark / System Segmented Pill
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        ThemePreference.entries.forEach { pref ->
+                            val active = pref == themePref
+                            val icon = when (pref) {
+                                ThemePreference.LIGHT -> Icons.Rounded.LightMode
+                                ThemePreference.DARK -> Icons.Rounded.DarkMode
+                                ThemePreference.SYSTEM -> Icons.Rounded.BrightnessAuto
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (active) MaterialTheme.colorScheme.primaryContainer
+                                        else Color.Transparent
+                                    )
+                                    .clickable {
+                                        haptic(Qt43Haptic.TICK)
+                                        onSelectThemePref(pref)
+                                    }
+                                    .padding(vertical = 10.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = pref.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Album art colors",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (hasMediaAccess) "Tint the app using the playing song cover"
+                                else "Needs notification access to read music artwork",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Switch(
+                            checked = albumThemeSync,
+                            onCheckedChange = {
+                                haptic(Qt43Haptic.TOGGLE)
+                                onToggleAlbumSync(it)
+                            }
+                        )
+                    }
+
+                    if (!hasMediaAccess) {
+                        FilledTonalButton(
+                            onClick = {
+                                haptic(Qt43Haptic.PRESS)
+                                onOpenMediaAccess()
+                            },
+                            shape = CircleShape,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Enable notification access")
+                        }
+                    }
                 }
-                Slider(
-                    value = state.promptVolume.toFloat(),
-                    onValueChange = { onPromptVol(it.roundToInt()) },
-                    valueRange = 0f..16f,
-                    steps = 15,
-                    enabled = state.connected
-                )
             }
+        }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        // Sleep mode tile
+        item {
+            ExpressiveModeTile(
+                title = "Sleep mode",
+                subtitle = if (state.sleepMode) "Accidental touch gestures disabled" else "All stem gestures active",
+                active = state.sleepMode,
+                enabled = state.connected,
+                icon = Icons.Rounded.Bedtime,
+                onClick = {
+                    haptic(Qt43Haptic.TOGGLE)
+                    onToggleSleepMode()
+                }
+            )
+        }
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Timed power off",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth()
+        // Prompt volume
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        listOf(0 to "Off", 15 to "15m", 30 to "30m", 60 to "60m", 90 to "90m").forEach { (mins, label) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Text("Prompt volume", style = MaterialTheme.typography.titleMedium)
+                        }
+                        Text(
+                            text = "${state.promptVolume} / 16",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Slider(
+                        value = state.promptVolume.toFloat(),
+                        onValueChange = { onSetPromptVolume(it.roundToInt()) },
+                        valueRange = 0f..16f,
+                        steps = 15,
+                        enabled = state.connected
+                    )
+                }
+            }
+        }
+
+        // Timed Power Off
+        item {
+            val options = listOf(0 to "Off", 15 to "15m", 30 to "30m", 60 to "60m", 90 to "90m")
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text("Timed power off", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        options.forEach { (mins, label) ->
                             val selected = state.autoPowerOffMinutes == mins
                             Box(
                                 modifier = Modifier
@@ -1113,7 +2039,10 @@ fun DeviceTab(
                                         if (selected) MaterialTheme.colorScheme.primaryContainer
                                         else Color.Transparent
                                     )
-                                    .clickable(enabled = state.connected) { onAutoPowerOff(mins) }
+                                    .clickable(enabled = state.connected) {
+                                        haptic(Qt43Haptic.TICK)
+                                        onSetAutoPowerOff(mins)
+                                    }
                                     .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -1130,49 +2059,52 @@ fun DeviceTab(
                 }
             }
         }
-    }
 
-    // Firmware & Power Off card
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(
-                    text = "Firmware version",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = "Installed v${state.firmware}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Button(
-                onClick = { confirmPowerOff = true },
-                enabled = state.connected,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                )
+        // Firmware & Power Off
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.PowerSettingsNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text("Power off")
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Firmware", style = MaterialTheme.typography.titleSmall)
+                        }
+                        Text(
+                            text = "v${state.firmware}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            haptic(Qt43Haptic.WARNING)
+                            confirmPowerOff = true
+                        },
+                        enabled = state.connected,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Power off earbuds")
+                    }
+                }
             }
         }
     }
@@ -1181,19 +2113,20 @@ fun DeviceTab(
         AlertDialog(
             onDismissRequest = { confirmPowerOff = false },
             title = { Text("Power off earbuds?") },
-            text = { Text("Both QCY Buds QT43 earbuds will disconnect and turn off.") },
+            text = { Text("Your QCY QT43 earbuds will disconnect and turn off until you open the charging case.") },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmPowerOff = false
-                        onPowerOff()
-                    }
-                ) {
+                TextButton(onClick = {
+                    confirmPowerOff = false
+                    haptic(Qt43Haptic.CONFIRM)
+                    onPowerOff()
+                }) {
                     Text("Power off", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmPowerOff = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmPowerOff = false }) {
+                    Text("Cancel")
+                }
             }
         )
     }

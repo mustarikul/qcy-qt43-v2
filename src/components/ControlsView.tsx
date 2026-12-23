@@ -5,12 +5,14 @@ import type { CompanionState, EarSide, GestureType, TouchActionId } from '../typ
 import type { M3SpringSet } from '../lib/motion';
 import {
   ASSET_BUD_LEFT,
+  ASSET_BUD_LEFT_OUTLINE,
   ASSET_BUD_RIGHT,
+  ASSET_BUD_RIGHT_OUTLINE,
   GESTURE_LABELS,
   TOUCH_ACTION_OPTIONS,
   getTouchActionLabel,
 } from '../lib/data';
-import { M3Sheet, M3Switch, ProductImage, SoftCookieShape } from './M3Shapes';
+import { CutoutStickerImage, M3Sheet, M3Switch, SoftCookieShape } from './M3Shapes';
 
 const GESTURE_ORDER: GestureType[] = ['single', 'double', 'triple', 'hold'];
 
@@ -116,14 +118,16 @@ export function ControlsView({
                 animate={{ opacity: 1, scale: 1, rotate: 0 }}
                 exit={{ opacity: 0, scale: 0.92, rotate: selectedSide === 'left' ? 8 : -8 }}
                 transition={springs.spatialDefault}
-                className={`relative z-10 h-44 w-44 rounded-[28px] overflow-hidden bg-[#F7F4FB] shadow-md ring-1 ring-black/5 ${
-                  state.touchLocked ? 'opacity-55 grayscale' : ''
+                className={`relative z-10 h-48 w-36 ${
+                  state.touchLocked ? 'opacity-50 grayscale' : ''
                 }`}
               >
-                <ProductImage
+                <CutoutStickerImage
                   src={selectedSide === 'left' ? ASSET_BUD_LEFT : ASSET_BUD_RIGHT}
-                  alt={selectedSide === 'left' ? 'Left QCY Buds QT43 matte black earbud' : 'Right QCY Buds QT43 matte black earbud'}
-                  className={`w-full h-full object-cover ${selectedSide === 'right' ? 'scale-x-[-1]' : ''}`}
+                  outlineSrc={selectedSide === 'left' ? ASSET_BUD_LEFT_OUTLINE : ASSET_BUD_RIGHT_OUTLINE}
+                  alt={selectedSide === 'left' ? 'Left QCY Buds QT43 earbud' : 'Right QCY Buds QT43 earbud'}
+                  outlineColor="var(--md-primary-container)"
+                  className="w-full h-full"
                 />
               </motion.div>
             </AnimatePresence>

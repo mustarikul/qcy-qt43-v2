@@ -4,7 +4,6 @@ import { Bluetooth, BluetoothOff, Moon, Sun } from 'lucide-react';
 import type {
   AudioCodec,
   AutoOffMinutes,
-  CallEncMode,
   ColorSeed,
   CompanionState,
   EarSide,
@@ -18,6 +17,7 @@ import type {
 } from './types';
 import {
   DEFAULT_STATE,
+  NOW_PLAYING_TRACKS,
   loadStoredState,
   saveStoredState,
 } from './lib/data';
@@ -79,6 +79,8 @@ export default function App() {
     typeof (navigator as unknown as { bluetooth?: { requestDevice?: unknown } }).bluetooth?.requestDevice === 'function';
 
   const isDark = state.themeMode === 'dark' || (state.themeMode === 'system' && systemDark);
+  const activeTrack = NOW_PLAYING_TRACKS[state.activeTrackIndex % NOW_PLAYING_TRACKS.length];
+  const effectiveSeed = state.albumThemeSync ? activeTrack.seed : state.colorSeed;
   const springs = useMemo(() => getSprings(state.motionScheme), [state.motionScheme]);
 
   // Listen to OS dark mode changes when ThemeMode === 'system'
@@ -90,17 +92,17 @@ export default function App() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Apply dynamic M3 Expressive seed + light/dark class on <html>
+  // Apply dynamic M3 Expressive seed (synced to album art when active!) + light/dark class on <html>
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.seed = state.colorSeed;
+    root.dataset.seed = effectiveSeed;
     root.classList.toggle('dark', isDark);
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', isDark ? '#131118' : '#F7F4FB');
     }
-  }, [state.colorSeed, isDark]);
+  }, [effectiveSeed, isDark]);
 
   // Persist to localStorage
   useEffect(() => {
@@ -166,7 +168,6 @@ export default function App() {
               ...prev.battery,
               left: update.batteryLeft ?? prev.battery.left,
               right: update.batteryRight ?? prev.battery.right,
-              case: update.batteryCase ?? prev.battery.case,
             },
             customBands: update.eqGains ?? prev.customBands,
           }));
@@ -179,7 +180,7 @@ export default function App() {
           lastSyncedAt: 'Just now',
         }));
         haptic('confirm');
-        showToast(`Connected via BLE RCSP: ${pairedName}`);
+        showToast(`Connected via BLE: ${pairedName}`);
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'Bluetooth pairing cancelled');
       } finally {
@@ -188,7 +189,6 @@ export default function App() {
       return;
     }
 
-    // Seamless simulation scan in preview/sandbox browsers
     window.setTimeout(() => {
       setState((prev) => ({
         ...prev,
@@ -214,24 +214,12 @@ export default function App() {
     setPingTarget(null);
   };
 
-  const handleSetCallEnc = (mode: CallEncMode) => {
-    haptic('modeShift');
-    setState((prev) => ({ ...prev, callEncMode: mode }));
-    const names: Record<CallEncMode, string> = {
-      off: 'Call mic filter off',
-      enc: 'AI Call ENC active',
-      wind: 'Wind noise reduction active',
-    };
-    showToast(names[mode]);
-  };
-
-  const handleToggleChargeSim = (part: 'left' | 'right' | 'case') => {
+  const handleToggleChargeSim = (part: 'left' | 'right') => {
     haptic('tick');
     setState((prev) => {
       const b = { ...prev.battery };
       if (part === 'left') b.leftCharging = !b.leftCharging;
       if (part === 'right') b.rightCharging = !b.rightCharging;
-      if (part === 'case') b.caseCharging = !b.caseCharging;
       return { ...prev, battery: b };
     });
   };
@@ -394,7 +382,6 @@ export default function App() {
                       setState((prev) => ({ ...prev, gameMode: next }));
                       showToast(next ? 'Game mode enabled (60ms)' : 'Game mode off');
                     }}
-                    onSetCallEnc={handleSetCallEnc}
                     onToggleSleepMode={() => {
                       const next = !state.sleepMode;
                       haptic(next ? 'toggleOn' : 'toggleOff');
@@ -405,11 +392,6 @@ export default function App() {
                         touchLocked: next ? true : prev.touchLocked,
                       }));
                       showToast(next ? 'Sleep mode enabled' : 'Sleep mode off');
-                    }}
-                    onToggleDualConnect={() => {
-                      const next = !state.dualConnect;
-                      haptic(next ? 'toggleOn' : 'toggleOff');
-                      setState((prev) => ({ ...prev, dualConnect: next }));
                     }}
                     onChangeVolume={(val) => {
                       setState((prev) => ({ ...prev, masterVolume: val }));
@@ -424,6 +406,26 @@ export default function App() {
                       setConnectOpen(true);
                     }}
                     onNavigateSound={() => handleSelectTab('sound')}
+                    onToggleMediaPlay={() => {
+                      const next = !state.mediaPlaying;
+                      haptic('press');
+                      setState((prev) => ({ ...prev, mediaPlaying: next }));
+                    }}
+                    onNextTrack={() => {
+                      haptic('tick');
+                      setState((prev) => ({
+                        ...prev,
+                        activeTrackIndex: (prev.activeTrackIndex + 1) % NOW_PLAYING_TRACKS.length,
+                      }));
+                    }}
+                    onPrevTrack={() => {
+                      haptic('tick');
+                      setState((prev) => ({
+                        ...prev,
+                        activeTrackIndex:
+                          (prev.activeTrackIndex - 1 + NOW_PLAYING_TRACKS.length) % NOW_PLAYING_TRACKS.length,
+                      }));
+                    }}
                   />
                 )}
 
@@ -502,6 +504,12 @@ export default function App() {
                     onSetThemeMode={(mode: ThemeMode) => {
                       haptic('press');
                       setState((prev) => ({ ...prev, themeMode: mode }));
+                    }}
+                    onToggleAlbumThemeSync={() => {
+                      const next = !state.albumThemeSync;
+                      haptic(next ? 'toggleOn' : 'toggleOff');
+                      setState((prev) => ({ ...prev, albumThemeSync: next }));
+                      showToast(next ? 'Theme synced to album artwork' : 'Using selected palette');
                     }}
                     onSetMotionScheme={(scheme: MotionScheme) => {
                       haptic('modeShift');

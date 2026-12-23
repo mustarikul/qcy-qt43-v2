@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import {
   Check,
   ChevronRight,
+  Disc3,
   Monitor,
   Moon,
   Palette,
@@ -40,6 +41,7 @@ export function SettingsView({
   springs,
   onSetColorSeed,
   onSetThemeMode,
+  onToggleAlbumThemeSync,
   onSetMotionScheme,
   onSetHapticIntensity,
   onToggleSoundChimes,
@@ -55,6 +57,7 @@ export function SettingsView({
   springs: M3SpringSet;
   onSetColorSeed: (seed: ColorSeed) => void;
   onSetThemeMode: (mode: ThemeMode) => void;
+  onToggleAlbumThemeSync: () => void;
   onSetMotionScheme: (scheme: MotionScheme) => void;
   onSetHapticIntensity: (intensity: HapticIntensity) => void;
   onToggleSoundChimes: () => void;
@@ -183,6 +186,28 @@ export function SettingsView({
                   </button>
                 );
               })}
+            </div>
+
+            <div className="h-px bg-md-outline-variant/35" />
+
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-md-container-high text-md-on-surface-variant">
+                  <Disc3 className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-md-on-surface">Album art colors</div>
+                  <div className="text-xs text-md-on-surface-variant">
+                    Adapt theme palette dynamically to the playing track
+                  </div>
+                </div>
+              </div>
+              <M3Switch
+                checked={state.albumThemeSync}
+                onChange={onToggleAlbumThemeSync}
+                springs={springs}
+                label="Toggle album art color theme sync"
+              />
             </div>
           </div>
 

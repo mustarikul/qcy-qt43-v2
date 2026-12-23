@@ -15,7 +15,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -39,16 +42,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -383,3 +390,115 @@ fun ExpressiveEqCurve(
         }
     }
 }
+
+/**
+ * Renders a transparent hardware cutout PNG layered over a pre-dilated silhouette mask
+ * tinted dynamically with Material color (no white box background).
+ */
+@Composable
+fun CutoutSticker(
+    @DrawableRes imageRes: Int,
+    @DrawableRes outlineRes: Int,
+    outlineColor: Color,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Fit,
+    alpha: Float = 1f
+) {
+    Box(modifier = modifier.alpha(alpha), contentAlignment = Alignment.Center) {
+        Image(
+            painter = painterResource(id = outlineRes),
+            contentDescription = null,
+            contentScale = contentScale,
+            colorFilter = ColorFilter.tint(outlineColor),
+            modifier = Modifier.fillMaxSize()
+        )
+        Image(
+            painter = painterResource(id = imageRes),
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+/**
+ * Material 3 Expressive animated wavy progress bar for the live Now Playing media pill.
+ */
+@Composable
+fun WavyMediaProgressBar(
+    progress: Float,
+    isPlaying: Boolean,
+    activeColor: Color,
+    trackColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val clamped = progress.coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = clamped,
+        animationSpec = tween(durationMillis = 320),
+        label = "media_progress"
+    )
+    val infiniteTransition = rememberInfiniteTransition(label = "media_wave")
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "media_wave_phase"
+    )
+    val ampFactor by animateFloatAsState(
+        targetValue = if (isPlaying) 1f else 0f,
+        animationSpec = tween(durationMillis = 280),
+        label = "media_wave_amp"
+    )
+
+    Canvas(modifier = modifier.fillMaxWidth().height(16.dp)) {
+        val midY = size.height / 2f
+        val strokePx = 4.dp.toPx()
+        val endX = size.width * animatedProgress
+        val waveLength = 24.dp.toPx()
+        val amplitude = 3.2.dp.toPx() * ampFactor
+
+        if (animatedProgress < 0.99f) {
+            val startTrackX = if (endX > 0f) (endX + 5.dp.toPx()).coerceAtMost(size.width) else 0f
+            drawLine(
+                color = trackColor,
+                start = Offset(startTrackX, midY),
+                end = Offset(size.width, midY),
+                strokeWidth = strokePx,
+                cap = StrokeCap.Round
+            )
+            drawCircle(
+                color = activeColor,
+                radius = 2.4.dp.toPx(),
+                center = Offset(size.width - 2.4.dp.toPx(), midY)
+            )
+        }
+
+        if (endX > 2f) {
+            val path = Path()
+            val step = 3f
+            var x = 0f
+            var first = true
+            while (x <= endX) {
+                val y = midY + sin((x / waveLength) * 2f * PI.toFloat() + phase) * amplitude
+                if (first) {
+                    path.moveTo(x, y)
+                    first = false
+                } else {
+                    path.lineTo(x, y)
+                }
+                x += step
+            }
+            drawPath(
+                path = path,
+                color = activeColor,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+        }
+    }
+}
+

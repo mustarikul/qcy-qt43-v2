@@ -286,53 +286,46 @@ export function ProductImage({
 }
 
 /**
- * Responsive SVG cropper for multi-item studio product photography sheets.
- * Displays the exact region specified by a normalized 0..100 viewBox cleanly at any size.
+ * Transparent hardware cutout layered over a dynamically tinted Material outline mask.
+ * Eliminates white image boxes in both Light and Dark themes.
  */
-export function CroppedProductImage({
+export function CutoutStickerImage({
   src,
+  outlineSrc,
   alt,
-  viewBox,
   className = '',
-  fallbackIcon,
+  outlineColor = 'var(--md-primary-container)',
 }: {
   src: string;
+  outlineSrc: string;
   alt: string;
-  viewBox: string;
   className?: string;
-  fallbackIcon?: React.ReactNode;
+  outlineColor?: string;
 }) {
-  const [failed, setFailed] = React.useState(false);
-
-  if (failed) {
-    return (
-      <div
-        className={`flex items-center justify-center bg-white text-md-on-surface-variant ${className}`}
-        role="img"
-        aria-label={alt}
-      >
-        {fallbackIcon}
-      </div>
-    );
-  }
-
   return (
-    <svg
-      viewBox={viewBox}
-      preserveAspectRatio="xMidYMid meet"
-      className={`block ${className}`}
-      role="img"
-      aria-label={alt}
-    >
-      <image
-        href={src}
-        x="0"
-        y="0"
-        width="100"
-        height="100"
-        preserveAspectRatio="xMidYMid meet"
-        onError={() => setFailed(true)}
+    <div className={`relative flex items-center justify-center select-none ${className}`}>
+      {/* Dynamic Material tinted cutout silhouette border */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full pointer-events-none transition-colors duration-300"
+        style={{
+          backgroundColor: outlineColor,
+          WebkitMaskImage: `url(${outlineSrc})`,
+          maskImage: `url(${outlineSrc})`,
+          WebkitMaskSize: 'contain',
+          maskSize: 'contain',
+          WebkitMaskRepeat: 'no-repeat',
+          maskRepeat: 'no-repeat',
+          WebkitMaskPosition: 'center',
+          maskPosition: 'center',
+        }}
       />
-    </svg>
+      <img
+        src={src}
+        alt={alt}
+        referrerPolicy="no-referrer"
+        className="relative z-10 w-full h-full object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)]"
+      />
+    </div>
   );
 }
