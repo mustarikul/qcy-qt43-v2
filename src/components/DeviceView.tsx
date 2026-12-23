@@ -15,7 +15,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { CompanionState, EarSide } from '../types';
+import type { CompanionState, EarSide, EqPreset } from '../types';
 import type { M3SpringSet } from '../lib/motion';
 import {
   ASSET_BUD_LEFT,
@@ -46,6 +46,7 @@ export function DeviceView({
   onOpenFindSheet,
   onOpenConnectSheet,
   onNavigateSound,
+  onSelectPreset,
   onToggleMediaPlay,
   onNextTrack,
   onPrevTrack,
@@ -59,6 +60,7 @@ export function DeviceView({
   onOpenFindSheet: () => void;
   onOpenConnectSheet: () => void;
   onNavigateSound: () => void;
+  onSelectPreset: (preset: EqPreset) => void;
   onToggleMediaPlay: () => void;
   onNextTrack: () => void;
   onPrevTrack: () => void;
@@ -161,7 +163,7 @@ export function DeviceView({
                 ? { y: { repeat: Infinity, duration: 4.5, ease: 'easeInOut' }, ...springs.spatialDefault }
                 : springs.spatialDefault
             }
-            className="relative z-10 w-44 sm:w-48 md:w-56 aspect-[526/748] shrink-0"
+            className="relative z-10 w-44 sm:w-48 md:w-56 aspect-[536/760] shrink-0"
           >
             <CutoutStickerImage
               src={ASSET_HERO_OPEN}
@@ -209,13 +211,32 @@ export function DeviceView({
             </div>
           </div>
 
-          {/* Wavy live playback track */}
-          <div className="relative z-10 space-y-2">
-            <WavyBatteryBar
-              value={progressPct}
-              charging={state.mediaPlaying}
-              colorClass="text-md-on-primary-container"
-            />
+          {/* Interactive seekable wavy playback bar */}
+          <div className="relative z-10 space-y-1.5">
+            <div className="relative flex items-center h-7">
+              <div className="w-full pointer-events-none">
+                <WavyBatteryBar
+                  value={progressPct}
+                  charging={state.mediaPlaying}
+                  colorClass="text-md-on-primary-container"
+                />
+              </div>
+              <motion.div
+                className="pointer-events-none absolute h-3.5 w-3.5 rounded-full bg-md-primary ring-2 ring-md-primary-container shadow-sm"
+                animate={{ left: `calc(${progressPct}% - 7px)` }}
+                transition={springs.effectsFast}
+              />
+              <input
+                type="range"
+                min={0}
+                max={track.durationSec}
+                step={1}
+                value={elapsed}
+                aria-label="Seek playback position"
+                onChange={(e) => setElapsed(Number(e.target.value))}
+                className="m3-slider relative z-10 w-full h-7 opacity-0 cursor-pointer"
+              />
+            </div>
             <div className="flex justify-between font-mono text-[11px] tabular-nums opacity-75">
               <span>{formatTime(elapsed)}</span>
               <span>{formatTime(track.durationSec)}</span>
@@ -338,26 +359,51 @@ export function DeviceView({
         />
       </section>
 
-      {/* Row 3: Expressive Quick Mode Trio */}
-      <section aria-label="Quick controls" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.96 }}
-          transition={springs.shapeMorph}
-          onClick={onNavigateSound}
-          className="rounded-[24px] bg-md-container-low p-5 flex items-center gap-4 text-left hover:bg-md-container transition-colors cursor-pointer"
-        >
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-md-secondary-container text-md-on-secondary-container">
-            <SlidersHorizontal className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs text-md-on-surface-variant">Equalizer</div>
-            <div className="font-display text-base font-semibold text-md-on-surface truncate">
-              {activeEqName}
+      {/* Row 3: 6 Fixed EQ Preset Buttons Directly on Home + Quick Mode Pair */}
+      <section aria-label="Sound presets" className="rounded-[28px] bg-md-container-low p-5 space-y-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-md-secondary-container text-md-on-secondary-container">
+              <SlidersHorizontal className="h-4 w-4" />
             </div>
+            <h2 className="font-display text-base font-semibold text-md-on-surface">
+              Sound presets
+            </h2>
           </div>
-        </motion.button>
+          <button
+            type="button"
+            onClick={onNavigateSound}
+            className="text-xs font-semibold text-md-primary hover:underline cursor-pointer whitespace-nowrap"
+          >
+            Custom EQ
+          </button>
+        </div>
 
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          {BUILTIN_EQ_PRESETS.map((preset) => {
+            const active = state.activeEqId === preset.id;
+            return (
+              <motion.button
+                key={preset.id}
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                animate={{ borderRadius: active ? '22px' : '14px' }}
+                transition={springs.shapeMorph}
+                onClick={() => onSelectPreset(preset)}
+                className={`h-11 px-2 text-xs font-semibold cursor-pointer transition-colors truncate ${
+                  active
+                    ? 'bg-md-primary-container text-md-on-primary-container'
+                    : 'bg-md-container-high text-md-on-surface hover:bg-md-container-highest'
+                }`}
+              >
+                {preset.name}
+              </motion.button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-label="Quick controls" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <QuickModeTile
           title="Game mode"
           description={state.gameMode ? 'Low-latency link on' : 'Standard audio mode'}

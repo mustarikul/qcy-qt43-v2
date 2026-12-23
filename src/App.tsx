@@ -406,6 +406,7 @@ export default function App() {
                       setConnectOpen(true);
                     }}
                     onNavigateSound={() => handleSelectTab('sound')}
+                    onSelectPreset={handleSelectEqPreset}
                     onToggleMediaPlay={() => {
                       const next = !state.mediaPlaying;
                       haptic('press');

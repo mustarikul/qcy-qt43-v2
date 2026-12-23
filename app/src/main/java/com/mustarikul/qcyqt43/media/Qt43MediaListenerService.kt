@@ -207,6 +207,17 @@ object Qt43MediaHub {
         runCatching { activeController?.transportControls?.skipToPrevious() }
     }
 
+    fun seekTo(positionMs: Long) {
+        val ctrl = activeController ?: return
+        val current = _nowPlaying.value
+        val clamped = if (current.durationMs > 0L) positionMs.coerceIn(0L, current.durationMs) else positionMs.coerceAtLeast(0L)
+        runCatching { ctrl.transportControls.seekTo(clamped) }
+        _nowPlaying.value = current.copy(
+            positionMs = clamped,
+            lastUpdateElapsedMs = SystemClock.elapsedRealtime()
+        )
+    }
+
     fun getMusicVolumeFraction(context: Context): Float {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)

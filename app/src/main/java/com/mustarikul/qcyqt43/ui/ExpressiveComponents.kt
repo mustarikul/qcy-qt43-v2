@@ -20,6 +20,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +41,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -53,7 +58,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -423,7 +430,7 @@ fun CutoutSticker(
 }
 
 /**
- * Material 3 Expressive animated wavy progress bar for the live Now Playing media pill.
+ * Material 3 Expressive animated wavy progress bar with interactive tap & drag seeking.
  */
 @Composable
 fun WavyMediaProgressBar(
@@ -431,12 +438,20 @@ fun WavyMediaProgressBar(
     isPlaying: Boolean,
     activeColor: Color,
     trackColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    seekEnabled: Boolean = false,
+    onScrubFraction: ((Float?) -> Unit)? = null,
+    onSeekCommit: ((Float) -> Unit)? = null
 ) {
     val clamped = progress.coerceIn(0f, 1f)
+    var isDragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableFloatStateOf(clamped) }
+    var trackWidthPx by remember { mutableFloatStateOf(1f) }
+
+    val displayTarget = if (isDragging) dragFraction else clamped
     val animatedProgress by animateFloatAsState(
-        targetValue = clamped,
-        animationSpec = tween(durationMillis = 320),
+        targetValue = displayTarget,
+        animationSpec = if (isDragging) tween(durationMillis = 0) else tween(durationMillis = 280),
         label = "media_progress"
     )
     val infiniteTransition = rememberInfiniteTransition(label = "media_wave")
@@ -450,41 +465,96 @@ fun WavyMediaProgressBar(
         label = "media_wave_phase"
     )
     val ampFactor by animateFloatAsState(
-        targetValue = if (isPlaying) 1f else 0f,
-        animationSpec = tween(durationMillis = 280),
+        targetValue = if (isPlaying && !isDragging) 1f else 0f,
+        animationSpec = tween(durationMillis = 240),
         label = "media_wave_amp"
     )
+    val thumbRadiusFactor by animateFloatAsState(
+        targetValue = if (isDragging) 1.35f else 1f,
+        animationSpec = ExpressiveMotion.SpatialFast,
+        label = "media_thumb_scale"
+    )
 
-    Canvas(modifier = modifier.fillMaxWidth().height(16.dp)) {
+    val gestureModifier = if (seekEnabled && onSeekCommit != null) {
+        modifier
+            .fillMaxWidth()
+            .height(28.dp)
+            .onSizeChanged { size ->
+                if (size.width > 0) trackWidthPx = size.width.toFloat()
+            }
+            .pointerInput(onSeekCommit) {
+                detectTapGestures { offset ->
+                    val frac = (offset.x / trackWidthPx).coerceIn(0f, 1f)
+                    onScrubFraction?.invoke(null)
+                    onSeekCommit(frac)
+                }
+            }
+            .pointerInput(onSeekCommit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        isDragging = true
+                        val frac = (offset.x / trackWidthPx).coerceIn(0f, 1f)
+                        dragFraction = frac
+                        onScrubFraction?.invoke(frac)
+                    },
+                    onDragEnd = {
+                        val finalFrac = dragFraction
+                        isDragging = false
+                        onScrubFraction?.invoke(null)
+                        onSeekCommit(finalFrac)
+                    },
+                    onDragCancel = {
+                        isDragging = false
+                        onScrubFraction?.invoke(null)
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        val frac = (change.position.x / trackWidthPx).coerceIn(0f, 1f)
+                        dragFraction = frac
+                        onScrubFraction?.invoke(frac)
+                    }
+                )
+            }
+    } else {
+        modifier
+            .fillMaxWidth()
+            .height(20.dp)
+    }
+
+    Canvas(modifier = gestureModifier) {
         val midY = size.height / 2f
         val strokePx = 4.dp.toPx()
-        val endX = size.width * animatedProgress
+        val padPx = if (seekEnabled) 8.dp.toPx() else 0f
+        val usableW = (size.width - padPx * 2f).coerceAtLeast(1f)
+        val endX = padPx + usableW * animatedProgress
         val waveLength = 24.dp.toPx()
         val amplitude = 3.2.dp.toPx() * ampFactor
 
         if (animatedProgress < 0.99f) {
-            val startTrackX = if (endX > 0f) (endX + 5.dp.toPx()).coerceAtMost(size.width) else 0f
-            drawLine(
-                color = trackColor,
-                start = Offset(startTrackX, midY),
-                end = Offset(size.width, midY),
-                strokeWidth = strokePx,
-                cap = StrokeCap.Round
-            )
+            val startTrackX = (endX + if (seekEnabled) 8.dp.toPx() else 5.dp.toPx()).coerceAtMost(size.width - padPx)
+            if (startTrackX < size.width - padPx) {
+                drawLine(
+                    color = trackColor,
+                    start = Offset(startTrackX, midY),
+                    end = Offset(size.width - padPx, midY),
+                    strokeWidth = strokePx,
+                    cap = StrokeCap.Round
+                )
+            }
             drawCircle(
                 color = activeColor,
                 radius = 2.4.dp.toPx(),
-                center = Offset(size.width - 2.4.dp.toPx(), midY)
+                center = Offset(size.width - padPx - 1.dp.toPx(), midY)
             )
         }
 
-        if (endX > 2f) {
+        if (endX > padPx + 2f) {
             val path = Path()
             val step = 3f
-            var x = 0f
+            var x = padPx
             var first = true
             while (x <= endX) {
-                val y = midY + sin((x / waveLength) * 2f * PI.toFloat() + phase) * amplitude
+                val y = midY + sin(((x - padPx) / waveLength) * 2f * PI.toFloat() + phase) * amplitude
                 if (first) {
                     path.moveTo(x, y)
                     first = false
@@ -499,6 +569,13 @@ fun WavyMediaProgressBar(
                 style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
         }
+
+        if (seekEnabled) {
+            drawCircle(
+                color = activeColor,
+                radius = 6.dp.toPx() * thumbRadiusFactor,
+                center = Offset(endX, midY)
+            )
+        }
     }
 }
-

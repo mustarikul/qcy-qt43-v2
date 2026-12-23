@@ -413,9 +413,17 @@ private fun Qt43ExpressiveApp(
                             haptic(Qt43Haptic.TICK)
                             Qt43MediaHub.skipNext()
                         },
+                        onSeekTo = { positionMs ->
+                            haptic(Qt43Haptic.TICK)
+                            Qt43MediaHub.seekTo(positionMs)
+                        },
                         onChangeVolume = { frac ->
                             mediaVolume = frac
                             Qt43MediaHub.setMusicVolumeFraction(context, frac)
+                        },
+                        onSelectPreset = { preset ->
+                            haptic(Qt43Haptic.CONFIRM)
+                            bleClient.selectPreset(preset)
                         },
                         onOpenSound = {
                             haptic(Qt43Haptic.TICK)
@@ -659,7 +667,9 @@ private fun HomeScreen(
     onPlayPause: () -> Unit,
     onSkipPrev: () -> Unit,
     onSkipNext: () -> Unit,
+    onSeekTo: (Long) -> Unit,
     onChangeVolume: (Float) -> Unit,
+    onSelectPreset: (EqPreset) -> Unit,
     onOpenSound: () -> Unit,
     onToggleGameMode: () -> Unit,
     onToggleSleepMode: () -> Unit
@@ -759,7 +769,7 @@ private fun HomeScreen(
                             alpha = if (state.connected) 1f else 0.72f,
                             modifier = Modifier
                                 .width(134.dp)
-                                .aspectRatio(526f / 748f)
+                                .aspectRatio(536f / 760f)
                                 .offset(y = if (state.connected) bobOffset.dp else 0.dp)
                         )
                     }
@@ -767,7 +777,7 @@ private fun HomeScreen(
             }
         }
 
-        // 2. Live Now Playing Media Pill with Album Art Dynamic Theming & Volume Slider
+        // 2. Live Now Playing Media Pill with Album Art Dynamic Theming, Seeking & Volume Slider
         item {
             NowPlayingMediaPill(
                 mediaInfo = mediaInfo,
@@ -778,6 +788,7 @@ private fun HomeScreen(
                 onPlayPause = onPlayPause,
                 onSkipPrev = onSkipPrev,
                 onSkipNext = onSkipNext,
+                onSeekTo = onSeekTo,
                 onChangeVolume = onChangeVolume
             )
         }
@@ -805,53 +816,87 @@ private fun HomeScreen(
             }
         }
 
-        // 4. Expressive Quick Modes Grid
+        // 4. Direct 6 Fixed EQ Preset Buttons on Home (3×2 Expressive Grid)
         item {
             Surface(
-                onClick = onOpenSound,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(26.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.secondary),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.GraphicEq,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Equalizer",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
-                        )
-                        Text(
-                            text = activePresetName,
+                            text = "Sound presets",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                        TextButton(
+                            onClick = onOpenSound,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "Custom EQ",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
-                    )
+
+                    val presetRows = EqPreset.entries.chunked(3)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        presetRows.forEach { rowPresets ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rowPresets.forEach { preset ->
+                                    val selected = state.eqPresetId == preset.id
+                                    val corner by animateDpAsState(
+                                        targetValue = if (selected) 24.dp else 14.dp,
+                                        animationSpec = spring(dampingRatio = 0.65f, stiffness = 460f),
+                                        label = "home_preset_corner"
+                                    )
+                                    Surface(
+                                        onClick = { onSelectPreset(preset) },
+                                        enabled = state.connected,
+                                        shape = RoundedCornerShape(corner),
+                                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 6.dp, vertical = 13.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = preset.label,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                                else MaterialTheme.colorScheme.onSurface.copy(alpha = if (state.connected) 1f else 0.5f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -894,9 +939,11 @@ private fun NowPlayingMediaPill(
     onPlayPause: () -> Unit,
     onSkipPrev: () -> Unit,
     onSkipNext: () -> Unit,
+    onSeekTo: (Long) -> Unit,
     onChangeVolume: (Float) -> Unit
 ) {
     var nowElapsed by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
+    var scrubFraction by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(mediaInfo.isPlaying, mediaInfo.positionMs, mediaInfo.lastUpdateElapsedMs) {
         while (mediaInfo.isPlaying) {
             nowElapsed = android.os.SystemClock.elapsedRealtime()
@@ -1057,12 +1104,20 @@ private fun NowPlayingMediaPill(
                         Text(text = "Allow notification access")
                     }
                 } else if (mediaInfo.hasActiveSession) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val displayedPosMs = scrubFraction?.let { (it * mediaInfo.durationMs).toLong() } ?: posMs
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         WavyMediaProgressBar(
                             progress = progress,
                             isPlaying = mediaInfo.isPlaying,
                             activeColor = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.22f)
+                            trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.22f),
+                            seekEnabled = mediaInfo.durationMs > 0L,
+                            onScrubFraction = { scrubFraction = it },
+                            onSeekCommit = { frac ->
+                                if (mediaInfo.durationMs > 0L) {
+                                    onSeekTo((frac * mediaInfo.durationMs).toLong())
+                                }
+                            }
                         )
                         if (mediaInfo.durationMs > 0L) {
                             Row(
@@ -1070,9 +1125,9 @@ private fun NowPlayingMediaPill(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = formatDurationMs(posMs),
+                                    text = formatDurationMs(displayedPosMs),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.74f)
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
                                 )
                                 Text(
                                     text = formatDurationMs(mediaInfo.durationMs),
@@ -1777,7 +1832,7 @@ private fun EarbudSelectCard(
                 contentDescription = label,
                 modifier = Modifier
                     .height(104.dp)
-                    .aspectRatio(364f / 508f)
+                    .aspectRatio(371f / 520f)
             )
             Text(
                 text = label,
